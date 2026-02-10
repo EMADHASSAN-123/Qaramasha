@@ -32,7 +32,7 @@ function saveCart() {
 
 // ——— Helpers ———
 function formatPrice(n) {
-  return new Intl.NumberFormat('Y').format(n) + 'ر.ي';
+  return new Intl.NumberFormat('ar-SA').format(n) + 'ر.ي';
 }
 
 function cartSubtotal() {
