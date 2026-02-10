@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="قرمشة منصة محلية لبيع المأكولات المقرمشة مثل السمبوسة والباجية والفلافل، بطلب سهل وتوصيل سريع.">
+  <meta property="og:title" content="قرمشة | مأكولات مقرمشة محلية">
+  <meta property="og:description" content="اطلب المأكولات المقرمشة الطازجة بسهولة من بسطة قرمشة مع تجربة محلية سريعة وجذابة.">
+  <meta property="og:image" content="images/og-image.jpg">
+  <meta property="og:type" content="website">
+
+  <title>قرمشة | Qarmasha —مأكولات مقرمشة محلية طازج </title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Changa:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            crimson: '#B91C1C',
+            'crimson-light': '#DC2626',
+            'golden-orange': '#EA580C',
+            'golden-light': '#F97316',
+          },
+          fontFamily: {
+            heading: ['Changa', 'sans-serif'],
+            body: ['Cairo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer base {
+      html { font-family: 'Cairo', sans-serif; }
+      .font-heading { font-family: 'Changa', sans-serif; }
+    }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    /* Images as part of layout: no sticker look */
+    .img-inline {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .img-wrap {
+      overflow: hidden;
+      background: var(--img-bg, #f3f4f6);
+    }
+    /* Crunch animation for mobile menu items */
+    @keyframes crunch {
+      0% { opacity: 0; transform: scale(0.7); }
+      60% { transform: scale(1.12); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .menu-item-crunch {
+      opacity: 0;
+      animation: crunch 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .menu-item-crunch:nth-child(1) { animation-delay: 0.05s; }
+    .menu-item-crunch:nth-child(2) { animation-delay: 0.12s; }
+    .menu-item-crunch:nth-child(3) { animation-delay: 0.19s; }
+    .menu-item-crunch:nth-child(4) { animation-delay: 0.26s; }
+    @keyframes smooth-glow-scale {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(220,38,38,0);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 8px 20px rgba(220,38,38,0.15);
+  }
+}
+
+.cta-smooth {
+  animation: smooth-glow-scale 1s ease-in-out infinite;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+  </style>
+</head>
+<body class="font-body bg-gray-50 text-gray-900 min-h-screen antialiased">
+  <!-- App shell: header + main + optional sticky CTA -->
+  <div id="app" class="flex flex-col min-h-screen w-full min-w-0 max-w-lg mx-auto bg-white shadow-sm sm:max-w-xl md:max-w-2xl">
+    <!-- Sticky header: logo + [menu btn on mobile] + nav on desktop + cart/contact -->
+    <header class="sticky top-0 z-30 bg-white border-b border-gray-100 shadow-sm safe-area-inset-top">
+      <div class="flex items-center justify-between h-14 min-h-[44px] px-3 sm:px-4 gap-2">
+        <a href="#" id="logo" class="font-heading font-bold text-lg sm:text-xl text-crimson shrink-0 min-w-0 truncate">قرمشة</a>
+
+        <!-- Desktop nav (hidden on mobile) -->
+        <nav class="hidden md:flex items-center gap-4 flex-1 justify-center" aria-label="تنقل رئيسي">
+          <a href="#" class="nav-link text-gray-700 hover:text-crimson text-sm font-medium whitespace-nowrap">الرئيسية</a>
+          <a href="#about" class="nav-link text-gray-700 hover:text-crimson text-sm font-medium whitespace-nowrap">من نحن</a>
+          <a href="#" id="nav-products" class="nav-link text-gray-700 hover:text-crimson text-sm font-medium whitespace-nowrap">المنتجات</a>
+          <a href="#contact" class="nav-link text-gray-700 hover:text-crimson text-sm font-medium whitespace-nowrap">تواصل معنا</a>
+        </nav>
+
+        <!-- Mobile menu button (orange, visible only on small screens) -->
+        <button type="button" id="menu-toggle" class="md:hidden flex items-center justify-center w-11 h-11 rounded-lg text-golden-orange hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-golden-orange/50" aria-label="فتح القائمة" aria-expanded="false" aria-controls="mobile-menu">
+          <svg id="menu-icon-open" class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          <svg id="menu-icon-close" class="w-7 h-7 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+          <a href="#" id="header-cart" class="relative flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200 min-w-[44px] min-h-[44px] justify-center md:min-w-0 md:min-h-0 md:py-1.5" aria-label="عربة الطلب">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span id="cart-count" class="min-w-[1.25rem] text-center">0</span>
+          </a>
+          <a href="https://wa.me/966500000000" target="_blank" rel="noopener" class="p-2 text-gray-600 hover:text-green-600 min-w-[44px] min-h-[44px] flex items-center justify-center md:min-w-0 md:min-h-0 md:p-1.5" aria-label="واتساب">WhatsApp</a>
+          <a href="tel:+966500000000" class="p-2 text-gray-600 hover:text-crimson min-w-[44px] min-h-[44px] flex items-center justify-center md:min-w-0 md:min-h-0 md:p-1.5" aria-label="اتصال">Call</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile menu overlay (slide-in from right in RTL, crunch items) -->
+    <div id="mobile-menu" class="fixed inset-y-0 right-0 w-full max-w-[280px] bg-white shadow-2xl z-40 transform translate-x-full transition-transform duration-300 ease-out md:hidden" aria-hidden="true">
+      <div class="flex flex-col pt-16 pb-6 px-6 h-full">
+        <nav class="flex flex-col gap-1" aria-label="قائمة التنقل">
+          <a href="#" class="mobile-nav-link menu-item-crunch block py-3.5 px-4 rounded-xl text-gray-800 hover:bg-amber-50 hover:text-golden-orange font-semibold text-lg" data-dismiss="home">الرئيسية</a>
+          <a href="#about" class="mobile-nav-link menu-item-crunch block py-3.5 px-4 rounded-xl text-gray-800 hover:bg-amber-50 hover:text-golden-orange font-semibold text-lg" data-dismiss="scroll">من نحن</a>
+          <a href="#" class="mobile-nav-link menu-item-crunch block py-3.5 px-4 rounded-xl text-gray-800 hover:bg-amber-50 hover:text-golden-orange font-semibold text-lg" data-dismiss="menu" id="mobile-nav-products">المنتجات</a>
+          <a href="#contact" class="mobile-nav-link menu-item-crunch block py-3.5 px-4 rounded-xl text-gray-800 hover:bg-amber-50 hover:text-golden-orange font-semibold text-lg" data-dismiss="scroll">تواصل معنا</a>
+        </nav>
+      </div>
+    </div>
+    <div id="mobile-menu-backdrop" class="fixed inset-0 bg-black/40 z-30 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden" aria-hidden="true"></div>
+
+    <main class="flex-1 overflow-auto pb-24 bg-gray-50/50">
+      <!-- ========== HOME: clear hierarchy, integrated images ========== -->
+      <section id="view-home" class="view min-w-0 space-y-10 sm:space-y-12 md:space-y-14">
+        <!-- 1. Hero: one block, text + image in flow -->
+        <div class="px-4 sm:px-6 md:px-8 pt-6 sm:pt-8 pb-2">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-8">
+            <div class="order-1 flex-1 min-w-0 space-y-4">
+              <h1 class="font-heading font-bold text-xl sm:text-2xl md:text-3xl text-crimson leading-tight break-words">استمتع بطعم السمبوسة، الباجية والفلافل الأصلي</h1>
+              <p class="text-gray-700 text-sm sm:text-base md:text-lg max-w-md">اطلب بسهولة واستلم منتجاتك طازجة خلال 30 دقيقة</p>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <!-- <a href="#" id="cta-start-order" class="inline-flex items-center justify-center bg-crimson hover:bg-crimson-light text-white font-semibold text-sm sm:text-base py-3 px-6 rounded-full shadow-sm min-h-[44px] min-w-[140px]">اطلب الآن</a> -->
+                <a href="#" id="cta-browse-menu" class="inline-flex items-center justify-center bg-white border-2 border-golden-orange text-gray-800 hover:bg-amber-50 font-semibold text-sm sm:text-base py-3 px-6 rounded-full min-h-[44px] min-w-[140px]">تصفح القائمة</a>
+              </div>
+            </div>
+            <div class="order-2 flex-1 min-w-0 img-wrap rounded-2xl aspect-[4/3] sm:aspect-[5/4] max-h-[260px] sm:max-h-[300px] md:max-h-[340px]">
+              <img src="images/sambosa2.png" alt="سمبوسة، باجية وفلافل طازجة من قرمشة" class="img-inline" width="800" height="600" loading="eager" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Ad: single card, copy + image one unit (no sticker split) -->
+        <section class="px-4 sm:px-6 md:px-8" aria-label="إعلان الطلب والتوصيل">
+          <article class="rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm">
+            <div class="p-5 sm:p-6 text-center border-b border-gray-100">
+              <p class="font-heading font-bold text-lg sm:text-xl text-crimson mb-0.5">قرمشها في مكانك —</p>
+              <p class="font-heading font-bold text-lg sm:text-xl text-gray-800 mb-3">اطلبها طازجة وريح بالك</p>
+              <p class="text-gray-600 text-sm sm:text-base mb-4 max-w-lg mx-auto">طلبك يوصّل إليك طازج وسريع. اطلب من الموقع واستمتع بالقرمشة عندك.</p>
+            </div>
+            <div class="img-wrap aspect-[16/9] sm:aspect-[2/1] bg-gray-100">
+              <img src="images/adv.webp" alt="إعلان قرمشة — الطلب والتوصيل: اطلب طازج واستلم عندك" class="img-inline" width="800" height="450" loading="lazy" />
+            </div>
+            <div class="p-5 sm:p-6 text-center">
+  <a href="#" id="cta-ad-order"
+     class="cta-smooth inline-flex items-center justify-center bg-crimson hover:bg-crimson-light text-white font-semibold text-sm sm:text-base py-3 px-6 rounded-full min-h-[44px] shadow-md">
+    اطلب الآن
+  </a>
+</div>
+          </article>
+        </section>
+
+        <!-- 3. Trust: feature cards, aligned with page -->
+        <div id="about" class="px-4 sm:px-6 md:px-8 py-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 md:gap-6">
+            <article class="rounded-xl bg-white p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center min-w-0">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center text-golden-orange mb-3 shrink-0 rounded-full bg-amber-50">
+                <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+              </div>
+              <p class="text-gray-800 text-sm sm:text-base font-medium break-words">توصيل مجاني للطلبات فوق الحد الأدنى</p>
+            </article>
+            <article class="rounded-xl bg-white p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center min-w-0">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center text-emerald-600 mb-3 shrink-0 rounded-full bg-emerald-50">
+                <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+              </div>
+              <p class="text-gray-800 text-sm sm:text-base font-medium break-words">طازجة كما تحضّر على البسطة</p>
+            </article>
+            <article class="rounded-xl bg-white p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center min-w-0">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center text-golden-orange mb-3 shrink-0 rounded-full bg-amber-50">
+                <svg class="w-6 h-6 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <p class="text-gray-800 text-sm sm:text-base font-medium break-words">توصيل سريع خلال 30 دقيقة</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- 3b. Production story: journey from kitchen to plate (unique, value + quality + hygiene) -->
+        <section id="story" class="px-4 sm:px-6 md:px-8 py-10 sm:py-14 bg-gradient-to-b from-amber-50/60 to-white border-y border-amber-100/50" aria-label="قصتنا — من المطبخ إلى طبقك">
+          <div class="max-w-2xl mx-auto">
+            <header class="text-center mb-10 sm:mb-12">
+              <p class="text-golden-orange font-semibold text-sm uppercase tracking-wider mb-2">قصتنا</p>
+              <h2 class="font-heading font-bold text-2xl sm:text-3xl text-gray-900 mb-3">من المطبخ إلى طبقك</h2>
+              <p class="text-gray-600 text-sm sm:text-base max-w-lg mx-auto">كل قضمة تمرّ بهذه الرحلة. لا نقصّر في خطوة.</p>
+            </header>
+
+            <div class="relative">
+              <!-- Vertical path line (RTL: on the right) -->
+              <div class="absolute top-0 bottom-0 right-5 sm:right-6 w-0.5 bg-gradient-to-b from-amber-200 via-golden-orange/40 to-amber-200 rounded-full" aria-hidden="true"></div>
+
+              <ol class="space-y-8 sm:space-y-10">
+                <!-- 01 التوريد: fresh produce / sourcing -->
+                <li class="relative flex gap-4 sm:gap-6 pr-14 sm:pr-16">
+                  <span class="absolute right-3 sm:right-4 top-1 w-4 h-4 rounded-full bg-golden-orange ring-4 ring-amber-50 shrink-0" aria-hidden="true"></span>
+                  <article class="flex-1 min-w-0 rounded-2xl bg-white/90 backdrop-blur-sm p-5 sm:p-6 border border-amber-100/80 shadow-sm">
+                    <div class="flex items-start gap-4 mb-3">
+                      <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-amber-50 flex items-center justify-center shrink-0 text-golden-orange" aria-hidden="true">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><title>توريد طازج</title><path d="M32 12c-4 0-8 4-8 10v4h4v-4c0-2 1.5-4 4-4s4 2 4 4v4h4v-4c0-6-4-10-8-10z" fill="currentColor" opacity=".9"/><path d="M20 26h24v4H20z" fill="currentColor" opacity=".6"/><path d="M22 30v22h20V30H22zm4 4h4v14h-4V34zm8 0h4v14h-4V34z" fill="currentColor"/><circle cx="26" cy="38" r="3" fill="currentColor" opacity=".7"/><circle cx="38" cy="38" r="3" fill="currentColor" opacity=".7"/><ellipse cx="32" cy="48" rx="8" ry="2" fill="currentColor" opacity=".4"/></svg>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-amber-700 font-mono text-xs font-semibold mb-1">01</p>
+                        <h3 class="font-heading font-bold text-lg sm:text-xl text-gray-900 mb-2">التوريد</h3>
+                      </div>
+                    </div>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-2">نختار المكونات يومياً. لا نستخدم إلا ما نثق به.</p>
+                    <p class="text-gray-500 text-xs sm:text-sm italic">مصادر واضحة، خضار طازجة، زيت نظيف.</p>
+                  </article>
+                </li>
+
+                <!-- 02 التحضير: clean kitchen / prep -->
+                <li class="relative flex gap-4 sm:gap-6 pr-14 sm:pr-16">
+                  <span class="absolute right-3 sm:right-4 top-1 w-4 h-4 rounded-full bg-golden-orange ring-4 ring-amber-50 shrink-0" aria-hidden="true"></span>
+                  <article class="flex-1 min-w-0 rounded-2xl bg-white/90 backdrop-blur-sm p-5 sm:p-6 border border-amber-100/80 shadow-sm">
+                    <div class="flex items-start gap-4 mb-3">
+                      <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-amber-50 flex items-center justify-center shrink-0 text-golden-orange" aria-hidden="true">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><title>تحضير نظيف</title><rect x="14" y="20" width="36" height="28" rx="2" stroke="currentColor" stroke-width="2" fill="white"/><path d="M18 28h28M18 34h20M18 40h24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="44" cy="36" r="4" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M42 36l2 2 4-4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 16v4M32 12v8M44 16v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-amber-700 font-mono text-xs font-semibold mb-1">02</p>
+                        <h3 class="font-heading font-bold text-lg sm:text-xl text-gray-900 mb-2">التحضير</h3>
+                      </div>
+                    </div>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-2">كل دفعة تُحضّر في مطبخ نظيف. أسطح معقّمة، ويدان مغسولتان قبل كل طلب.</p>
+                    <p class="text-gray-500 text-xs sm:text-sm italic">لا نختصر في النظافة — أبداً.</p>
+                  </article>
+                </li>
+
+                <!-- 03 اختبار القرمشة: crunch / quality check -->
+                <li class="relative flex gap-4 sm:gap-6 pr-14 sm:pr-16">
+                  <span class="absolute right-3 sm:right-4 top-1 w-4 h-4 rounded-full bg-crimson ring-4 ring-red-50 shrink-0" aria-hidden="true"></span>
+                  <article class="flex-1 min-w-0 rounded-2xl bg-white/90 backdrop-blur-sm p-5 sm:p-6 border border-red-100/80 shadow-sm">
+                    <div class="flex items-start gap-4 mb-3">
+                      <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-red-50 flex items-center justify-center shrink-0 text-crimson" aria-hidden="true">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><title>اختبار القرمشة</title><path d="M32 18L18 38h10v8h8v-8h10L32 18z" fill="currentColor" opacity=".9"/><path d="M28 38h8v2h-8z" stroke="white" stroke-width="1.5" fill="none"/><circle cx="32" cy="32" r="14" stroke="currentColor" stroke-width="2" fill="none" stroke-dasharray="4 3"/><path d="M38 28l4 4-4 4M26 28l-4 4 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-crimson font-mono text-xs font-semibold mb-1">03</p>
+                        <h3 class="font-heading font-bold text-lg sm:text-xl text-gray-900 mb-2">اختبار القرمشة</h3>
+                      </div>
+                    </div>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-2">لا نُخرج الطلب حتى يمرّ اختبارنا: طازج، مقرمش، كما نأكله نحن.</p>
+                    <p class="text-crimson/80 text-xs sm:text-sm font-medium">إذا ما قرمش — ما نوصّله.</p>
+                  </article>
+                </li>
+
+                <!-- 04 النظافة كعادة: hand wash / hygiene -->
+                <li class="relative flex gap-4 sm:gap-6 pr-14 sm:pr-16">
+                  <span class="absolute right-3 sm:right-4 top-1 w-4 h-4 rounded-full bg-golden-orange ring-4 ring-amber-50 shrink-0" aria-hidden="true"></span>
+                  <article class="flex-1 min-w-0 rounded-2xl bg-white/90 backdrop-blur-sm p-5 sm:p-6 border border-amber-100/80 shadow-sm">
+                    <div class="flex items-start gap-4 mb-3">
+                      <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0 text-emerald-600" aria-hidden="true">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><title>نظافة كعادة</title><path d="M22 28v-2a6 6 0 0112 0v2M28 28v-1a2 2 0 014 0v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 32h28v20a4 4 0 01-4 4H22a4 4 0 01-4-4V32z" fill="currentColor" opacity=".15" stroke="currentColor" stroke-width="2"/><path d="M26 38v8M32 34v12M38 38v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="50" r="3" fill="currentColor" opacity=".5"/><circle cx="32" cy="24" r="4" fill="currentColor" opacity=".4"/><circle cx="28" cy="20" r="2" fill="currentColor" opacity=".3"/><circle cx="36" cy="20" r="2" fill="currentColor" opacity=".3"/></svg>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-amber-700 font-mono text-xs font-semibold mb-1">04</p>
+                        <h3 class="font-heading font-bold text-lg sm:text-xl text-gray-900 mb-2">النظافة كعادة</h3>
+                      </div>
+                    </div>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-2">غسل اليدين، تعقيم الأسطح، فحص الحرارة. هذا ما نفعله قبل فتح الباب وبعد كل طلب.</p>
+                    <p class="text-gray-500 text-xs sm:text-sm italic">ليست شعارات — روتين يومي.</p>
+                  </article>
+                </li>
+
+                <!-- 05 إليك: delivery to you -->
+                <li class="relative flex gap-4 sm:gap-6 pr-14 sm:pr-16">
+                  <span class="absolute right-3 sm:right-4 top-1 w-4 h-4 rounded-full bg-golden-orange ring-4 ring-amber-50 shrink-0" aria-hidden="true"></span>
+                  <article class="flex-1 min-w-0 rounded-2xl bg-white/90 backdrop-blur-sm p-5 sm:p-6 border border-amber-100/80 shadow-sm">
+                    <div class="flex items-start gap-4 mb-3">
+                      <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-amber-50 flex items-center justify-center shrink-0 text-golden-orange" aria-hidden="true">
+                        <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><title>توصيل إليك</title><path d="M12 36h8v12h24V36h8l-6-16H18l-6 16z" fill="currentColor" opacity=".9"/><path d="M20 36h24v6H20z" fill="currentColor" opacity=".5"/><circle cx="24" cy="50" r="4" fill="currentColor" opacity=".8"/><circle cx="40" cy="50" r="4" fill="currentColor" opacity=".8"/><path d="M32 22v8M28 26h8" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M44 28L52 36l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20h24v4H20z" fill="currentColor" opacity=".6"/></svg>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-amber-700 font-mono text-xs font-semibold mb-1">05</p>
+                        <h3 class="font-heading font-bold text-lg sm:text-xl text-gray-900 mb-2">إليك</h3>
+                      </div>
+                    </div>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-2">التوصيل خلال ~٣٠ دقيقة من التحضير. نوصّل كما نريد أن يُوصّل إلينا.</p>
+                    <p class="text-gray-500 text-xs sm:text-sm italic">طازج حتى يصل إلى يدك.</p>
+                  </article>
+                </li>
+              </ol>
+            </div>
+
+            <p class="text-center mt-10 text-gray-500 text-sm max-w-md mx-auto">نحن لا نبيع وجبات سريعة فقط — نبيع طمأنينة. كل طلب يعكس قيمنا.</p>
+          </div>
+        </section>
+
+        <!-- 4. Footer: contact + social, same padding -->
+        <footer id="contact" class="px-4 sm:px-6 md:px-8 py-6 sm:py-8 bg-white border-t border-gray-100 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+            <div class="flex flex-col gap-2 text-gray-700 text-xs sm:text-sm min-w-0">
+              <a href="tel:+0214566799" class="inline-flex items-center gap-2 hover:text-crimson">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                +021 456 6799
+              </a>
+              <a href="mailto:email@qarmasha@gmail.com" class="inline-flex items-center gap-2 hover:text-crimson">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                email@qarmasha@gmail.com
+              </a>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <div class="flex items-center gap-2">
+                <a href="#" class="text-gray-600 hover:text-crimson p-1 min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="إنستغرام">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                </a>
+                <a href="#" class="text-gray-600 hover:text-crimson p-1 min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="فيسبوك">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </a>
+                <a href="#" class="text-gray-600 hover:text-crimson p-1 min-w-[44px] min-h-[44px] flex items-center justify-center" aria-label="تويتر">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+              </div>
+              <span class="text-gray-500 text-xs sm:text-sm">© 2024 قرمشة. جميع الحقوق محفوظة.</span>
+            </div>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ========== MENU ========== -->
+      <section id="view-menu" class="view hidden px-4 sm:px-6 md:px-8 py-6">
+        <h2 class="font-heading font-bold text-xl sm:text-2xl text-gray-900 mb-4">القائمة</h2>
+        <div id="menu-categories" class="flex gap-2 overflow-x-auto pb-2 mb-4 -mx-1 scrollbar-hide"></div>
+        <div id="menu-items" class="space-y-3"></div>
+      </section>
+
+      <!-- Item detail sheet (bottom sheet) -->
+      <div id="item-sheet" class="fixed inset-x-0 bottom-0 z-40 bg-white rounded-t-2xl shadow-2xl transform translate-y-full transition-transform duration-300 ease-out max-h-[85vh] flex flex-col">
+        <div class="flex justify-center pt-2 pb-1">
+          <span class="w-10 h-1 rounded-full bg-gray-300"></span>
+        </div>
+        <div id="item-sheet-content" class="flex-1 overflow-y-auto p-4 pb-8"></div>
+      </div>
+      <div id="sheet-backdrop" class="fixed inset-0 bg-black/40 z-30 opacity-0 pointer-events-none transition-opacity duration-300" aria-hidden="true"></div>
+
+      <!-- ========== CART ========== -->
+      <section id="view-cart" class="view hidden px-4 sm:px-6 md:px-8 py-6">
+        <h2 class="font-heading font-bold text-xl sm:text-2xl text-gray-900 mb-4">طلبك</h2>
+        <div id="cart-items" class="space-y-3 mb-6"></div>
+        <div id="cart-empty" class="hidden text-center py-8 text-gray-500">
+          <p class="mb-4">سلتك فارغة. جوعان؟</p>
+          <a href="#" id="cart-start-ordering" class="text-crimson font-semibold">ابدأ الطلب</a>
+        </div>
+        <div id="cart-totals" class="hidden rounded-xl bg-gray-50 p-4 space-y-2 mb-4">
+          <div id="cart-delivery-rule" class="text-sm text-gray-700"></div>
+          <div class="flex justify-between text-sm"><span>المجموع الفرعي</span><span id="cart-subtotal">٠</span></div>
+          <div class="flex justify-between text-sm"><span>التوصيل</span><span id="cart-delivery-fee">٠</span></div>
+          <div class="flex justify-between font-semibold text-lg pt-2 border-t border-gray-200"><span>الإجمالي</span><span id="cart-total">٠</span></div>
+        </div>
+        <a href="#" id="cta-checkout" class="hidden w-full block text-center bg-crimson hover:bg-crimson-light text-white font-semibold py-3.5 px-6 rounded-xl">المتابعة للدفع</a>
+      </section>
+
+      <!-- ========== CHECKOUT ========== -->
+      <section id="view-checkout" class="view hidden px-4 sm:px-6 md:px-8 py-6">
+        <h2 class="font-heading font-bold text-xl sm:text-2xl text-gray-900 mb-4">أكمل الطلب</h2>
+        <div id="checkout-summary" class="rounded-xl bg-gray-50 p-4 mb-4 text-sm space-y-1"></div>
+        <p class="text-xs text-gray-500 mb-4">المبلغ النهائي واضح. لا رسوم مخفية.</p>
+        <form id="checkout-form" class="space-y-4">
+          <div>
+            <label for="checkout-name" class="block text-sm font-medium text-gray-700 mb-1">الاسم</label>
+            <input type="text" id="checkout-name" name="name" required placeholder="مثال: أحمد" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-base focus:ring-2 focus:ring-crimson focus:border-crimson" />
+            <p id="checkout-name-error" class="hidden mt-1 text-sm text-red-600"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">موقعك للتوصيل</label>
+            <div id="checkout-map-wrap" class="rounded-2xl overflow-hidden border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 shadow-lg ring-2 ring-amber-100/50">
+              <div id="checkout-map" class="w-full h-52 bg-gray-100"></div>
+              <p id="checkout-map-status" class="text-center text-sm text-gray-600 py-2 px-3 bg-white/80">جاري تحديد موقعك...</p>
+            </div>
+            <p id="checkout-location-error" class="hidden mt-1 text-sm text-red-600"></p>
+          </div>
+          <div>
+            <label for="checkout-whatsapp" class="block text-sm font-medium text-gray-700 mb-1">رقم الواتساب للتواصل</label>
+            <input type="tel" id="checkout-whatsapp" name="whatsapp" required placeholder="05xxxxxxxx (مع رمز الدولة إن لزم)" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-base focus:ring-2 focus:ring-crimson focus:border-crimson" />
+            <p id="checkout-whatsapp-error" class="hidden mt-1 text-sm text-red-600"></p>
+          </div>
+          <div>
+            <label for="checkout-notes" class="block text-sm font-medium text-gray-700 mb-1">ملاحظات (اختياري)</label>
+            <input type="text" id="checkout-notes" name="notes" placeholder="رمز البوابة، الطابق، إلخ" class="w-full rounded-lg border border-gray-300 px-4 py-3 text-base focus:ring-2 focus:ring-crimson focus:border-crimson" />
+          </div>
+          <div class="rounded-lg bg-gray-50 p-3">
+            <p class="font-medium text-gray-800">الدفع عند الاستلام</p>
+            <p class="text-sm text-gray-600">ادفع عند استلام الطلب. سنتواصل معك على الواتساب لتأكيد الطلب.</p>
+          </div>
+          <p class="text-sm text-gray-600">نوصّل خلال ~٣٠ دقيقة من التحضير. سنتواصل إذا تغيّر أي شيء.</p>
+        </form>
+        <div class="h-20"></div>
+      </section>
+
+      <!-- Sticky CTA checkout -->
+      <div id="checkout-cta-bar" class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto p-4 bg-white border-t border-gray-100 hidden z-20">
+        <button type="submit" form="checkout-form" id="cta-place-order" class="w-full bg-crimson hover:bg-crimson-light text-white font-semibold py-3.5 px-6 rounded-xl">تأكيد الطلب — <span id="checkout-cta-total">٠</span></button>
+      </div>
+
+      <!-- ========== ORDER CONFIRMATION ========== -->
+      <section id="view-confirmation" class="view hidden px-4 sm:px-6 md:px-8 py-8 text-center">
+        <div class="py-6">
+          <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <h2 class="font-heading font-bold text-2xl text-gray-900 mb-2">تم تأكيد طلبك!</h2>
+          <p class="text-gray-600 mb-4">استلمنا طلبك وسنوصّله قريباً.</p>
+          <p id="confirmation-order-id" class="font-mono font-semibold text-lg text-crimson mb-6"></p>
+          <div id="confirmation-summary" class="text-right bg-gray-50 rounded-xl p-4 mb-6 space-y-1 text-sm"></div>
+          <p class="text-sm text-gray-600 mb-4">سنبدأ التحضير قريباً. التوصيل خلال ~٣٠ دقيقة من التحضير.</p>
+          <p class="text-sm text-gray-600 mb-6">سنواصل معك إذا احتجنا أي تأكيد.</p>
+          <p class="text-sm font-medium text-gray-700 mb-3">تحتاج تعديل؟ تواصل معنا</p>
+          <div class="flex gap-3 justify-center mb-6">
+            <a href="https://wa.me/966500000000" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold py-2.5 px-4 rounded-xl">واتساب</a>
+            <a href="tel:+966500000000" class="inline-flex items-center gap-2 bg-gray-700 hover:bg-gray-800 text-white font-semibold py-2.5 px-4 rounded-xl">اتصال</a>
+          </div>
+          <a href="#" id="cta-back-to-menu" class="inline-block text-crimson font-semibold">العودة للقائمة</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-20 left-4 right-4 max-w-lg mx-auto bg-gray-900 text-white px-4 py-3 rounded-xl text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50 shadow-lg"></div>
+  <!-- Image Preview -->
+<div id="image-preview" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+  <div class="relative max-w-md w-full">
+    
+    <button id="close-image-preview" class="absolute -top-3 -right-3 bg-white w-9 h-9 rounded-full shadow flex items-center justify-center text-lg">
+      ✕
+    </button>
+
+    <img id="preview-image" src="" alt="" class="w-full max-h-[70vh] object-contain rounded-xl bg-white">
+  
+  </div>
+</div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/menu-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
