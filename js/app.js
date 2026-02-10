@@ -423,17 +423,20 @@ function initCheckout() {
     e.preventDefault();
     if (cart.length === 0) return;
     showView('checkout');
+    renderCheckoutSummary();
   });
 
-  document.getElementById('checkout-form')?.addEventListener('submit', (e) => {
+  document.getElementById('checkout-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+
     const name = document.getElementById('checkout-name').value.trim();
     const whatsapp = document.getElementById('checkout-whatsapp').value.trim();
     const notes = document.getElementById('checkout-notes').value.trim();
 
-    document.getElementById('checkout-name-error').classList.add('hidden');
-    document.getElementById('checkout-whatsapp-error').classList.add('hidden');
-    document.getElementById('checkout-location-error').classList.add('hidden');
+    // إعادة ضبط رسائل الأخطاء
+    ['checkout-name-error', 'checkout-whatsapp-error', 'checkout-location-error'].forEach(id => {
+      document.getElementById(id)?.classList.add('hidden');
+    });
 
     let valid = true;
     if (!name) {
@@ -461,38 +464,73 @@ function initCheckout() {
       lat: checkoutLat,
       lng: checkoutLng,
       notes,
-      items: cart.map((l) => ({ name: l.name, price: l.price, qty: l.qty })),
+      items: cart.map(l => ({ name: l.name, price: l.price, qty: l.qty })),
       subtotal: cartSubtotal(),
       deliveryFee: cartDeliveryFee(),
       total: cartTotal(),
       createdAt: new Date().toISOString(),
     };
-    localStorage.setItem(STORAGE_LAST_ORDER, JSON.stringify(order));
+
+    // --- إرسال الطلب للواتساب ---
+    sendOrderToWhatsApp(order);
+
+    // --- تفريغ السلة بعد الطلب ---
     cart = [];
     saveCart();
     updateCartPill();
+
+    // --- عرض تأكيد الطلب ---
     showConfirmation(order);
-    showView('confirmation');
   });
 }
 
+// --- دالة عرض تأكيد الطلب ---
 function showConfirmation(order) {
   document.getElementById('confirmation-order-id').textContent = 'طلب ' + order.orderId;
+
   const summaryEl = document.getElementById('confirmation-summary');
-  if (summaryEl) {
-    const locationLine =
-      order.lat != null && order.lng != null
-        ? `<p class="text-amber-700 font-medium">التوصيل إلى موقعك على الخريطة (${order.lat.toFixed(5)}, ${order.lng.toFixed(5)})</p>`
-        : '';
-    summaryEl.innerHTML =
-      order.items
-        .map((l) => `<p>${l.name} × ${l.qty} — ${formatPrice(l.price * l.qty)}</p>`)
-        .join('') +
-      (order.whatsapp ? `<p>الواتساب: ${order.whatsapp}</p>` : '') +
-      locationLine +
-      `<p class="font-semibold pt-2 border-t border-gray-200">الإجمالي: ${formatPrice(order.total)}</p>`;
-  }
+  if (!summaryEl) return;
+
+  const locationLine =
+    order.lat != null && order.lng != null
+      ? `<p class="text-amber-700 font-medium">التوصيل إلى موقعك على الخريطة (${order.lat.toFixed(5)}, ${order.lng.toFixed(5)})</p>`
+      : '';
+
+  summaryEl.innerHTML =
+    order.items.map(l => `<p>${l.name} × ${l.qty} — ${formatPrice(l.price * l.qty)}</p>`).join('') +
+    (order.whatsapp ? `<p>الواتساب: ${order.whatsapp}</p>` : '') +
+    locationLine +
+    `<p class="font-semibold pt-2 border-t border-gray-200">الإجمالي: ${formatPrice(order.total)}</p>`;
+
+  // عرض الشاشة النهائية
+  showView('confirmation');
 }
+
+function generateWhatsAppMessage(order) {
+  const itemsText = order.items.map(i => `${i.name} ×${i.qty} — ${formatPrice(i.price * i.qty)}`).join('\n');
+  const locationText = order.lat && order.lng
+    ? `موقع التوصيل: https://www.google.com/maps?q=${order.lat},${order.lng}`
+    : 'لم يتم تحديد الموقع';
+  return `طلب جديد 🛒
+الاسم: ${order.name}
+الواتساب: ${order.whatsapp}
+${itemsText}
+المجموع الفرعي: ${formatPrice(order.subtotal)}
+رسوم التوصيل: ${order.deliveryFee === 0 ? 'مجاني' : formatPrice(order.deliveryFee)}
+الإجمالي: ${formatPrice(order.total)}
+${locationText}
+ملاحظات: ${order.notes || '-'}
+`;
+}
+
+// --- دالة إرسال الطلب للواتساب ---
+function sendOrderToWhatsApp(order) {
+  const phone = '+967773568667'; // رقم المطعم بصيغة دولية
+  const text = encodeURIComponent(generateWhatsAppMessage(order));
+  const url = `https://wa.me/${phone}?text=${text}`;
+  window.open(url, '_blank'); // يفتح نافذة واتساب جديدة
+}
+
 
 // ——— Toast ———
 function showToast(message) {
